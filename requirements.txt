@@ -1,0 +1,6 @@
+Pillow>=9.2
+paho-mqtt>=2.0,<3
+psutil>=5
+smbus2
+RPi.bme280
+RPi.GPIO

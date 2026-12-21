@@ -1,0 +1,29 @@
+[Unit]
+Description=E-paper display
+After=local-fs.target sound.target
+ConditionPathExists=!/boot/firmware/EPAPER_OFF.txt
+ConditionPathExists=!/boot/EPAPER_OFF.txt
+ConditionPathExists=!/home/pi/epaper-display/storage/data/epaper.safe
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=pi
+WorkingDirectory=/home/pi/epaper-display
+Environment="PYTHONDONTWRITEBYTECODE=1"
+Environment="PYTHONPATH=/home/pi/e-Paper/RaspberryPi_JetsonNano/python/lib"
+RuntimeDirectory=epaper-display
+RuntimeDirectoryPreserve=restart
+ExecStart=/usr/bin/python3 -u -m communication.service_runner start
+ExecStopPost=/usr/bin/python3 -u -m communication.service_runner report
+Restart=on-failure
+RestartSec=20
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=60
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
