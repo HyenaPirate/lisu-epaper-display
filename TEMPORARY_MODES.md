@@ -1,48 +1,42 @@
-# Temporary modes
+# Temporary pictures and sounds
 
-Stop the app and back up your project. Extract this patch into the project root.
-If you have edited config.py since the uploaded snapshot, merge only the new
-picture_image definition. Restart the app. No rule or settings JSON is included.
+To display a picture for one minute every evening, open **Events** in the [Home Assistant panel](https://github.com/HyenaPirate/lisu-epaper-display-ha). Create a rule with the values below. The example starts disabled so you can test the files before enabling it. This is one rule object. The Pi's rules file stores an array of objects.
 
-Put a picture in storage/assets/images/special.png and an MP3 in
-storage/assets/audio/song.mp3. Use your actual filenames. Test at the application
-console, starting with a normal mode. Wait until it is visible.
-
-    mode_set Clock
-    mode_temporary Picture 300 true '{"picture_image":"special.png"}' song.mp3
-    mode_status
-
-To end early, run mode_restore. To test without sound, omit the last argument.
-To test without files, start Dashboard and run mode_temporary Clock 30 true.
-To set a regular picture, set picture_image in settings, then use mode_set Picture.
-
-The same action works via epaper-display/action/set (non-retained JSON), or as
-the action inside an existing rule if you rename "arguments" to "args".
-
+```json
+{
+  "name": "Evening picture",
+  "enabled": false,
+  "triggers": [{"flag": "clock_minute", "value": "21:37"}],
+  "conditions": [],
+  "actions": [
     {
       "name": "mode_temporary",
-      "arguments": {
+      "args": {
         "mode_name": "Picture",
-        "duration": 300,
+        "duration": 60,
         "force_refresh": true,
-        "overrides": {"picture_image": "special.png"},
-        "audio": "song.mp3"
+        "overrides": {"picture_image": "evening.png"}
       }
+    },
+    {
+      "name": "audio_play_sound",
+      "args": {"filename": "evening.mp3", "volume": 0.3, "wait": false}
     }
+  ]
+}
+```
 
-The duration in seconds begins when the first frame succeeds. If audio is given,
-completion, interruption or failure also ends the session. Whichever happens
-first wins. A busy audio player rejects the track and restores the normal mode.
-Without duration or audio, restore manually. A separate 300 second watchdog
-cancels a request still waiting to activate. Hardware operations already underway
-cannot be interrupted. Force defaults to false. True forces only the first frame
-on entry and automatic or explicit restoration. Display safety still applies.
+1. Upload the image and sound in **Files**. Choose them with the file pickers or sync them to the Pi. Names above are relative to the images and audio folders.
+2. Select a normal mode such as Dashboard and wait until it appears.
+3. For a test, set the trigger to a near-future minute on the Pi's local clock and enable the rule. Check the return to Dashboard before setting the final time.
+4. To end the temporary picture early, use `mode_restore` in the Pi console. Independent audio can be stopped with `audio_stop_sound`.
 
-A new temporary request replaces the last and keeps the normal return target.
-A normal selection or stop cancels the session. The normal mode is rebuilt
-from saved settings. Dashboard reconnects. If no mode was selected the app
-returns to idle and the physical panel retains its last image. No session
-survives a restart. Picture fits a single image with white margins and dithering.
-There is no slideshow, daily scheduler or generic flag listener in this patch.
+## Choose the timing
 
-Run python -m tests.temporary_modes in a separate process to test with mock devices.
+- **Sound at trigger time** — The separate audio action above starts playback without waiting for the picture. The 60-second display timer starts when the first picture frame succeeds. Independent audio may outlast the picture.
+- **Sound after the picture appears** — Remove the separate audio action and put `"audio": "evening.mp3"` inside the temporary action's `args`. The mode ends when the track ends, fails or is interrupted, or the duration expires, whichever comes first. Omit duration to follow the track alone.
+- **Manual restoration** — Omit duration and audio. The session remains active until you restore or replace it. A request still waiting to activate is cancelled after five minutes.
+
+A second temporary request keeps the original return target. A normal selection or stop cancels the session. Overrides apply to that session only. Forced refresh applies on entry and restoration, subject to display safety limits. A reboot discards temporary state. **Restore previous** uses the last successfully displayed regular mode.
+
+For direct MQTT requests to `epaper-display/action/set`, send a single action with `arguments` in place of `args` and leave retain off. Use the rule format above only inside a rule.
