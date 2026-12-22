@@ -197,7 +197,7 @@ class MaintenanceManager:
             if not self._service:
                 keyboard.run()
                 return
-            mode = settings.get("startup_mode")
+            mode = self.modes.startup_mode()
             if not self.modes.set_mode(mode):
                 raise RuntimeError(f"Startup mode rejected: {mode}")
             log.info("Headless service started with %s", mode)

@@ -1,7 +1,9 @@
 import threading
 import logging
 from inspect import signature
-from config import AUDIO_DIR
+from config import AUDIO_DIR, PROJECT_ROOT
+from media.maintenance_settings import RESTORE_PREVIOUS
+from storage.file_manager import FileManager
 from settings import settings
 from .picture_mode import PictureMode, PICTURES, media_file
 from .mode_session import ModeSession
@@ -36,6 +38,8 @@ class ModeManager:
             "Weather": WeatherMode,
         }
 
+        self._history_path = PROJECT_ROOT / "storage" / "data" / "last_mode.json"
+        self._last_mode = self._read_last_mode()
         self._picture_bookmark = None
         self._session = None
         self._force_next = False
@@ -108,6 +112,32 @@ class ModeManager:
                 "switching": self._is_switching(),
                 "closed": self._closed
             }
+
+    def _read_last_mode(self):
+        try:
+            name = FileManager.load_json(self._history_path)
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError, RecursionError):
+            logger.warning("Cannot read saved startup mode, ignoring it")
+            return None
+        return name if isinstance(name, str) and name in self.modes else None
+
+    def startup_mode(self):
+        selected = settings.get("startup_mode")
+        if selected == RESTORE_PREVIOUS:
+            return self._last_mode or "Clock"
+        return selected
+
+    def _remember_mode(self, name):
+        if self._last_mode == name:
+            return
+        try:
+            FileManager.save_json(self._history_path, name)
+        except OSError:
+            logger.warning("Could not save last mode", exc_info=True)
+        else:
+            self._last_mode = name
 
     def set_mode(self, mode_name: str) -> bool:
         return self._request_mode(mode_name, False)
@@ -515,6 +545,9 @@ class ModeManager:
             ):
                 return
 
+            # Only a successful first frame can change the next boot target.
+            if self._session is None:
+                self._remember_mode(mode_name)
             self.current_mode = mode_name
             self._mode_ready = True
 

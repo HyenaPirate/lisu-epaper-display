@@ -24,18 +24,21 @@ MAINTENANCE_SETTINGS = {
         604800, 3600, "Pi uptime in seconds before reboot, minimum one hour.")
 }
 
+RESTORE_PREVIOUS = "Restore previous"
+
 MAINTENANCE_SETTINGS.update({
     "startup_mode": {
         "type": str, "default": "Clock",
         "choices": [
             "Clock",
+            RESTORE_PREVIOUS,
             "Dashboard",
             "OfflineDashboard",
             "Picture",
             "Calendar",
             "Weather"
         ],
-        "description": "First mode when started by the system service."
+        "description": "Service startup mode. Restore previous uses the last successful non-temporary mode, or Clock if unavailable."
     },
     "maintenance_reboot_hour": {
         "type": int, "minimum": 0, "maximum": 23, "default": 3,

@@ -89,7 +89,33 @@ def test(root):
         wait(lambda: len(frames)==12)
         assert frames[-1]==(255,True)
         assert not manager.get_status()['temporary']
-        print('Temporary mode checks passed')
+        history = root / "storage" / "data" / "last_mode.json"
+        assert manager._read_last_mode() == "Picture"
+        with patch.dict(settings._overrides, startup_mode="Restore previous"):
+            assert manager.startup_mode() == "Picture"
+            assert manager.temporary("Calendar", duration=10)
+            wait(lambda: manager.get_status()["current_mode"] == "Calendar")
+            assert manager._read_last_mode() == "Picture"
+            assert manager.restore()
+            wait(lambda: manager.get_status()["current_mode"] == "Picture")
+            gate.clear()
+            assert manager.set_mode("Calendar")
+            assert manager._read_last_mode() == "Picture"
+            gate.set()
+            wait(lambda: manager.get_status()["current_mode"] == "Calendar")
+            assert manager._read_last_mode() == "Calendar"
+            manager.close()
+            manager._last_mode = manager._read_last_mode()
+            assert manager.startup_mode() == "Calendar"
+            for bad in ('"Removed"', '[]', '{'):
+                history.write_text(bad)
+                manager._last_mode = manager._read_last_mode()
+                assert manager.startup_mode() == "Clock"
+            history.unlink()
+            assert manager._read_last_mode() is None
+        with patch.dict(settings._overrides, startup_mode="Dashboard"):
+            assert manager.startup_mode() == "Dashboard"
+        print('Temporary and startup mode checks passed')
     finally:
         finished.set()
         manager.close()
@@ -99,6 +125,6 @@ def test(root):
 if __name__ == '__main__':
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
-        with patch('modes.mode_manager.PICTURES',root), patch('modes.picture_mode.PICTURES',root), \
+        with patch('modes.mode_manager.PROJECT_ROOT',root), patch('modes.mode_manager.PICTURES',root), patch('modes.picture_mode.PICTURES',root), \
              patch('modes.mode_manager.AUDIO_DIR',root), patch.dict(settings._overrides,picture_image='normal.png'):
             test(root)
