@@ -19,7 +19,7 @@ The Pi runs its own event rules. For example, a timed rule can show a picture fo
 
 ## First installation
 
-Use the full source from a release tag. The smaller `pi.zip` asset is for the running updater. Follow the [hardware guide](docs/INSTALL.md) before powering a new build. This wiring needs a board-specific GPIO20 overlay and a modified Waveshare library supplied separately.
+Use the full source from a release tag. The smaller `pi.zip` asset is for the running updater. Follow the [hardware guide](docs/INSTALL.md) before powering a new build. The [reference hardware files](hardware/README.md) include the GPIO20 overlay source, the modified Waveshare driver and an ALSA configuration. For earlier release tags, follow the hardware retrieval step in the current guide.
 
 ## Already running the display?
 

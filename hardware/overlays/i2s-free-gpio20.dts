@@ -1,0 +1,15 @@
+/dts-v1/;
+/plugin/;
+
+// MAX98357A playback needs BCLK, LRCLK and data out.
+// Leave the unused I2S data input (GPIO20) free for LED3.
+/ {
+    compatible = "brcm,bcm2835";
+
+    fragment@0 {
+        target = <&i2s_pins>;
+        __overlay__ {
+            brcm,pins = <18 19 21>;
+        };
+    };
+};

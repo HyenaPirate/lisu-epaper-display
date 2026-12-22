@@ -15,12 +15,7 @@ Use BCM numbers. Disconnect power before changing wiring.
 | BME280 | I²C bus 1 at 0x76 |
 | MAX98357A | I²S clock 18, frame sync 19, data out 21 |
 
-GPIO4 controls the display power circuit. Use the panel's proper power supply. Before continuing, obtain both of these files or directories for the reference build.
-
-- `~/i2s-free-gpio20.dtbo` frees GPIO20 for LED3. The stock SPI overlay below also frees GPIO7 for button 1.
-- `~/e-Paper/RaspberryPi_JetsonNano/python/lib/waveshare_epd/` contains the working driver including the power pin and partial refresh changes.
-
-These are external prerequisites. A stock Waveshare checkout may use different pins. Existing owners can recover both from their working installation. Check your own pin map before reusing them.
+GPIO4 controls the display power circuit. Use the panel's proper power supply. The [hardware directory](../hardware/README.md) contains the Python driver, overlay source and audio configuration. This guide assumes a fresh card. Preserve existing configuration before adapting it to another installation.
 
 ## 2. Prepare the OS
 
@@ -37,6 +32,45 @@ python3 -c 'import RPi.GPIO, gpiozero, lgpio, spidev'
 ```
 
 If only the RPi.GPIO import fails, install the OS package providing that module for your board. The tested build uses rpi-lgpio. Avoid installing two providers of RPi.GPIO together.
+
+### Get the release and hardware files
+
+This example pins the tested v3.0.1 release. For newer releases, read the release notes before changing the tag.
+
+```bash
+cd ~
+git clone --depth 1 --branch v3.0.1 https://github.com/HyenaPirate/lisu-epaper-display.git epaper-display
+cd ~/epaper-display
+cat VERSION
+git rev-parse HEAD:release.pub
+git hash-object release.pub
+```
+
+Compare both key IDs with a trusted independent copy, for example the maintainer's original checkout. Stop if they differ. A detached HEAD is expected.
+
+The original v3.0.1 tag predates the hardware directory. For this tag, retrieve only that directory from the project's main branch. This leaves the application code and signing key at the selected release. Record the hardware commit for future installations. A tag already containing hardware skips this step.
+
+```bash
+if [ ! -d hardware ]; then
+    git fetch --depth 1 origin main &&
+    git restore --source=FETCH_HEAD --worktree -- hardware &&
+    git rev-parse FETCH_HEAD
+fi
+(cd hardware/waveshare && sha256sum -c SHA256SUMS)
+```
+
+Stop if any check fails. Keep the driver in the external location used by the bundled system service. The copy below preserves existing files. On a used card, check for a conflicting driver before proceeding.
+
+```bash
+driver="$HOME/e-Paper/RaspberryPi_JetsonNano/python/lib"
+mkdir -p "$driver"
+cp -Rn hardware/waveshare/waveshare_epd "$driver/"
+(cd "$driver" && sha256sum -c "$HOME/epaper-display/hardware/waveshare/SHA256SUMS")
+dtc -@ -I dts -O dtb -o ~/i2s-free-gpio20.dtbo hardware/overlays/i2s-free-gpio20.dts
+sha256sum ~/i2s-free-gpio20.dtbo
+```
+
+Verify the result against the [reference overlay](../hardware/README.md#verify-the-overlay) before copying it to the boot partition.
 
 ```bash
 sudo cp -n /boot/firmware/config.txt /boot/firmware/config.txt.before-epaper
@@ -68,25 +102,11 @@ Look for address 76, MAX98357A, two available input pins and the correct local t
 
 ## 3. Configure the speaker
 
-Merge this into the service user's `~/.asoundrc`. The reference amplifier is card 0, device 0. Adjust `hw:0,0` to match the output of `aplay -l`.
+Check the amplifier card number in `aplay -l`. The example assumes card 0, device 0. If you have an existing `~/.asoundrc`, merge the two PCM definitions into it. Otherwise copy the example and adjust `hw:0,0` if needed.
 
-```text
-pcm.epaper_dmix {
-    type dmix
-    ipc_key 1477
-    slave {
-        pcm "hw:0,0"
-        rate 44100
-        format S16_LE
-        channels 2
-        period_size 1024
-        buffer_size 8192
-    }
-}
-pcm.epaper {
-    type plug
-    slave.pcm "epaper_dmix"
-}
+```bash
+cp -n ~/epaper-display/hardware/audio/asoundrc ~/.asoundrc
+nano ~/.asoundrc
 ```
 
 Test with a brief low-volume tone.
@@ -96,22 +116,12 @@ sox -n -t raw -r 44100 -c 2 -e signed-integer -b 16 -L - \
   synth 0.3 sine 800 vol 0.05 | aplay -D epaper -q -t raw -f S16_LE -r 44100 -c 2
 ```
 
-## 4. Install the application
+## 4. Prepare Python
 
-This example pins the tested v3.0.1 release. For newer releases, read the release notes before changing the tag.
+Return to the application directory. Keep the hardware libraries supplied by Raspberry Pi OS visible to the virtual environment.
 
 ```bash
-cd ~
-git clone --depth 1 --branch v3.0.1 https://github.com/HyenaPirate/lisu-epaper-display.git epaper-display
 cd ~/epaper-display
-cat VERSION
-git rev-parse HEAD:release.pub
-git hash-object release.pub
-```
-
-Compare both key IDs with a trusted independent copy, for example the maintainer's original checkout. Stop if they differ. A detached HEAD is expected.
-
-```bash
 python3 -m venv --system-site-packages ~/epaper-venv
 source ~/epaper-venv/bin/activate
 python -m pip install RPi.bme280==0.2.4 paho-mqtt==2.1.0

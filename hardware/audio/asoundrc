@@ -1,0 +1,16 @@
+pcm.epaper_dmix {
+    type dmix
+    ipc_key 1477
+    slave {
+        pcm "hw:0,0"
+        rate 44100
+        format S16_LE
+        channels 2
+        period_size 1024
+        buffer_size 8192
+    }
+}
+pcm.epaper {
+    type plug
+    slave.pcm "epaper_dmix"
+}
