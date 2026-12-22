@@ -1,0 +1,22 @@
+Required Notice: Copyright 2026 Lisu (HyenaPirate) — E-paper Display by Lisu
+Required Notice: https://github.com/HyenaPirate/lisu-epaper-display
+
+The original project software is available under the PolyForm
+Noncommercial License 1.0.0. See LICENSE or
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+You can use, study, modify and share this software for noncommercial
+purposes under the license. Pass on the license text or its URL and
+the Required Notice lines above when sharing copies.
+
+Commercial licensing
+
+For commercial use, request separate written permission before you
+proceed. Open a GitHub issue titled "Commercial licensing inquiry" at
+https://github.com/HyenaPirate/lisu-epaper-display/issues
+Include a brief description of the intended use and a way to reach
+you. Issues are public. Keep confidential details out of the issue.
+
+Third-party materials remain under their respective licenses.
+This includes the Waveshare driver files in hardware/waveshare/.
+Keep their original copyright and permission notices intact.
